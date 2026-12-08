@@ -17,7 +17,8 @@ metadata:
 
 ## 적용 메모 (이 레포 기준)
 
-- **기본 게이트**: `npm test` = `tools/check.js`(문법·중복 함수·no-undef·죽은 함수) + 테스트 32종. security·data-safety·sync-safety·customer-info가 핵심.
+- **기본 게이트**: `npm test` = `tools/check.js`(문법·중복 함수·no-undef·죽은 함수) + 전체 테스트(`tests/run-all.js`). security·data-safety·sync-safety·customer-info가 핵심. 테스트 개수는 `CLAUDE.md` 기준을 따른다(바뀐다).
+- **Phase 1(빌드)·Phase 3(린트)는 이 레포에 없다** — `build`·`lint` 스크립트가 없으니 건너뛰고 보고에 적는다. Phase 4의 `npm run test -- --coverage`도 쓰지 말고 아래 게이트 명령을 그대로 돌린다. Phase 5의 grep은 `--include="*.ts"` 대신 `--include="*.js" --include="*.html" --include="*.gs"` 로 바꿔 돌린다.
 - **Phase 6(diff 리뷰)가 이 레포의 사고를 잡는 자리**: 함수 선언이 같이 지워짐, 닫는 `}` 누락, `const/let` 중복, 템플릿 백틱 짝. `npm run check`의 죽은 함수와 함께 본다.
 - **Phase 2(타입 체크)·커버리지 80%**: TS·커버리지 도구가 없다 — 건너뛰고 그 사실을 보고에 적는다.
 - **실패 처리**: 앱 버그인지 테스트 실수인지 먼저 가른다. 검사를 약하게 만들어 통과시키지 않는다(`|| true` 금지).
