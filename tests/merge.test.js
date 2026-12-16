@@ -97,7 +97,7 @@ ok(ids(T.data)==='1,2' && T.data.tombstones.contracts['3'] && T.data.tombstones.
 const oldT = new Date(Date.now()-70*86400e3).toISOString();
 T = sc2(null, null, {contracts:{'99':oldT,'3':new Date().toISOString()}});
 ok(!T.data.tombstones.contracts || !T.data.tombstones.contracts['99'], '60일 지난 삭제 기록은 정리');
-T = sc2(null, null, {contracts:{'__proto__':'x','constructor':'x','5':'2026-10-01T00:00:00Z'}, groups:'str', memos:{'1':5}});
+T = sc2(null, null, {contracts:{'__proto__':'x','constructor':'x','5':new Date().toISOString()}, groups:'str', memos:{'1':5}});
 ok(Object.keys(T.data.tombstones.contracts||{}).join()==='5' && !T.data.tombstones.groups && !T.data.tombstones.memos, '삭제 기록의 이상한 키·값은 무시');
 const mt = A.mergeTombs({contracts:{'1':'2026-01-01T00:00:00Z'}}, {contracts:{'1':'2026-02-01T00:00:00Z','2':'2026-01-05T00:00:00Z'}});
 ok(mt.contracts['1']==='2026-02-01T00:00:00Z' && mt.contracts['2'], '삭제 기록 합칠 땐 더 늦은 시각 + 양쪽 합집합');
