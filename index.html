@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>🏦 보험 고객 관리</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏦%3C/text%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous" defer></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -467,9 +469,11 @@ h1,h2,h3,h4,.modal-title,.cov-sec,.cv-sec,.rem-sec,.cv-grp-h,.cov-sum .l,.cv-row
 }
 .pdf-analysis-state{margin:12px 14px;padding:12px;border-radius:8px;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-size:12px;line-height:1.7;white-space:pre-wrap}.pdf-analysis-state[hidden]{display:none}.pdf-analysis-success{border-color:#A7F3D0;background:#ECFDF5;color:#047857}.pdf-analysis-error{border-color:#FECACA;background:#FEF2F2;color:#B91C1C}
 </style>
+</head>
+<body>
 
 <!-- 잠금 화면 -->
-<div id="lock-screen" style="display:none;position:fixed;inset:0;background:linear-gradient(135deg,#0F172A 0%,#1E3A8A 100%);z-index:9999;align-items:center;justify-content:center;flex-direction:column">
+<div id="lock-screen" role="dialog" aria-modal="true" aria-label="PIN 잠금" style="display:none;position:fixed;inset:0;background:linear-gradient(135deg,#0F172A 0%,#1E3A8A 100%);z-index:9999;align-items:center;justify-content:center;flex-direction:column">
   <div style="text-align:center;color:#fff;padding:40px 24px;width:100%;max-width:360px">
     <div style="font-size:48px;margin-bottom:16px">🏦</div>
     <div style="font-size:22px;font-weight:800;letter-spacing:-.3px;margin-bottom:6px">보험 고객 관리</div>
@@ -477,12 +481,12 @@ h1,h2,h3,h4,.modal-title,.cov-sec,.cv-sec,.rem-sec,.cv-grp-h,.cov-sum .l,.cv-row
     <div id="pin-title" style="font-size:14px;font-weight:600;margin-bottom:24px">PIN 4자리를 입력하세요</div>
 
     <!-- PIN 표시 -->
-    <div style="display:flex;justify-content:center;gap:14px;margin-bottom:32px" id="pin-dots">
+    <div style="display:flex;justify-content:center;gap:14px;margin-bottom:32px" id="pin-dots" aria-hidden="true">
       <div class="pdot"></div><div class="pdot"></div><div class="pdot"></div><div class="pdot"></div>
     </div>
 
     <!-- 오류 메시지 -->
-    <div id="pin-error" style="font-size:13px;color:#F87171;height:18px;margin-bottom:16px;transition:opacity .2s"></div>
+    <div id="pin-error" role="alert" style="font-size:13px;color:#F87171;height:18px;margin-bottom:16px;transition:opacity .2s"></div>
 
     <!-- 숫자 패드 -->
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:260px;margin:0 auto">
@@ -497,7 +501,7 @@ h1,h2,h3,h4,.modal-title,.cov-sec,.cv-sec,.rem-sec,.cv-grp-h,.cov-sum .l,.cv-row
       <button class="pkey" onclick="pinPress('9')">9</button>
       <div></div>
       <button class="pkey" onclick="pinPress('0')">0</button>
-      <button class="pkey pkey-del" onclick="pinDel()">⌫</button>
+      <button class="pkey pkey-del" onclick="pinDel()" aria-label="한 글자 지우기">⌫</button>
     </div>
     <button id="pin-forgot" type="button" onclick="pinForgot()" style="margin-top:22px;background:none;border:none;color:rgba(255,255,255,.6);font-size:13px;text-decoration:underline;cursor:pointer">PIN을 잊었어요</button>
   </div>
@@ -512,6 +516,7 @@ h1,h2,h3,h4,.modal-title,.cov-sec,.cv-sec,.rem-sec,.cv-grp-h,.cov-sum .l,.cv-row
 .pkey-del{font-size:18px}
 @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 .shake{animation:shake .35s ease}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 <!-- ── 0. PIN 잠금 (기기 보안) ── -->
 
@@ -627,11 +632,7 @@ if(_viewHash.startsWith('#view=')) {
 }
 </script>
 
-</head>
 <!-- ── 1. 앱 본문 (고객 전용 화면·고객 링크는 #view= 파라미터로 구분) ── -->
-
-<body>
-
 <div id="app-wrap" style="display:none">
 <div class="hdr">
   <div class="hdr-left">
@@ -671,25 +672,25 @@ if(_viewHash.startsWith('#view=')) {
 <div class="main">
 <div id="rem-banner" class="rem-banner" style="display:none"></div>
   <div class="kpi-grid" id="kpis"></div>
-  <div class="tabs">
-    <button class="tab on" onclick="switchTab('리스트',this)">📋 계약 리스트</button>
-    <button class="tab" onclick="switchTab('그룹별',this)">👥 그룹별</button>
-    <button class="tab" onclick="switchTab('월별',this)">📊 월별 실적</button>
-    <button class="tab" onclick="switchTab('보장분석',this)">📋 보장 분석</button>
+  <div class="tabs" role="tablist" aria-label="화면 선택">
+    <button class="tab on" role="tab" aria-selected="true" onclick="switchTab('리스트',this)">📋 계약 리스트</button>
+    <button class="tab" role="tab" aria-selected="false" onclick="switchTab('그룹별',this)">👥 그룹별</button>
+    <button class="tab" role="tab" aria-selected="false" onclick="switchTab('월별',this)">📊 월별 실적</button>
+    <button class="tab" role="tab" aria-selected="false" onclick="switchTab('보장분석',this)">📋 보장 분석</button>
   </div>
   <div id="pane-리스트" class="pane on">
     <div id="list-search-area" style="padding:12px 16px 0">
       <div style="display:flex;gap:8px;align-items:center">
         <div class="search-w" style="flex:1;position:relative">
           <span class="search-icon" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--hint);pointer-events:none">🔍</span>
-          <input type="text" id="sq-inp" placeholder="계약자 · 보험사 · 보험명 · 그룹 검색 후 Enter..."
+          <input type="text" id="sq-inp" aria-label="계약 검색" placeholder="계약자 · 보험사 · 보험명 · 그룹 검색 후 Enter..."
             style="width:100%;padding:8px 12px 8px 40px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface);color:var(--text);outline:none"
             onkeydown="if(event.key==='Enter'){sq=this.value;renderList()}"
             onfocus="this.style.borderColor='var(--blue)'"
             onblur="this.style.borderColor='var(--border)'">
         </div>
         <button class="btn btn-primary btn-sm" onclick="sq=document.getElementById('sq-inp').value;renderList()" style="white-space:nowrap">🔍 검색</button>
-        <button class="btn btn-secondary btn-sm" onclick="sq='';document.getElementById('sq-inp').value='';renderList()" title="초기화">✕</button>
+        <button class="btn btn-secondary btn-sm" onclick="sq='';document.getElementById('sq-inp').value='';renderList()" title="초기화" aria-label="검색 초기화">✕</button>
         <button class="btn btn-secondary" id="filter-btn" onclick="toggleFilterPanel()" style="white-space:nowrap;flex-shrink:0">⚙️ 필터</button>
       </div>
       <div id="filter-area" style="display:none;margin-top:8px"></div>
@@ -703,18 +704,18 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 날짜 알림 모달 -->
 <div class="overlay" id="modal-reminders">
-<div class="modal" style="max-width:560px">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-reminders-title" style="max-width:560px">
   <div class="modal-header">
-    <div class="modal-title">🔔 알림</div>
-    <button class="modal-close" onclick="closeModal('reminders')">✕</button>
+    <div class="modal-title" id="modal-reminders-title">🔔 알림</div>
+    <button class="modal-close" onclick="closeModal('reminders')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body">
     <div class="rem-form">
       <div class="rem-form-row">
-        <input type="date" id="rem-date" class="rem-in" style="flex:0 0 150px">
-        <select id="rem-cid" class="rem-in" style="flex:1;min-width:0"><option value="">계약 연결 없음</option></select>
+        <input type="date" id="rem-date" aria-label="알림 날짜" class="rem-in" style="flex:0 0 150px">
+        <select id="rem-cid" aria-label="연결할 계약" class="rem-in" style="flex:1;min-width:0"><option value="">계약 연결 없음</option></select>
       </div>
-      <textarea id="rem-memo" class="rem-in" rows="2" placeholder="메모 (예: 갱신 안내 전화, 서류 받기)" maxlength="300"></textarea>
+      <textarea id="rem-memo" aria-label="알림 메모" class="rem-in" rows="2" placeholder="메모 (예: 갱신 안내 전화, 서류 받기)" maxlength="300"></textarea>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
         <button class="btn btn-primary btn-sm" onclick="addReminder()">＋ 알림 추가</button>
         <span style="flex:1"></span>
@@ -728,10 +729,10 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 청구 서류 안내 모달 -->
 <div class="overlay" id="modal-docguide">
-<div class="modal" style="max-width:860px">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-docguide-title" style="max-width:860px">
   <div class="modal-header">
-    <div class="modal-title">📋 보험 청구 서류 안내</div>
-    <button class="modal-close" onclick="closeModal('docguide')">✕</button>
+    <div class="modal-title" id="modal-docguide-title">📋 보험 청구 서류 안내</div>
+    <button class="modal-close" onclick="closeModal('docguide')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body" id="docguide-body"></div>
 </div>
@@ -739,32 +740,32 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 기존 보험 추가 모달 -->
 <div class="overlay" id="modal-otherpol">
-<div class="modal" style="max-width:500px">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-otherpol-title" style="max-width:500px">
   <div class="modal-header">
-    <div class="modal-title">➕ 기존 보험 추가</div>
-    <button class="modal-close" onclick="closeModal('otherpol')">✕</button>
+    <div class="modal-title" id="modal-otherpol-title">➕ 기존 보험 추가</div>
+    <button class="modal-close" onclick="closeModal('otherpol')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body">
     <p style="font-size:12px;color:var(--muted);margin-bottom:14px">내가 가입시키지 않은 기존 보험도 보장분석에 포함할 수 있어요</p>
     <div class="form-grid">
       <div class="form-field">
-        <label>보험회사</label>
+        <label for="op-co">보험회사</label>
         <input type="text" id="op-co" class="form-sel" placeholder="예: 삼성생명">
       </div>
       <div class="form-field">
-        <label>보험명</label>
+        <label for="op-name">보험명</label>
         <input type="text" id="op-name" class="form-sel" placeholder="예: 종신보험">
       </div>
       <div class="form-field">
-        <label>증권번호</label>
+        <label for="op-pn">증권번호</label>
         <input type="text" id="op-pn" class="form-sel" placeholder="모르면 비워 두세요" maxlength="40" autocomplete="off">
       </div>
       <div class="form-field">
-        <label>월 보험료 (원)</label>
+        <label for="op-price">월 보험료 (원)</label>
         <input type="number" id="op-price" class="form-sel" placeholder="0">
       </div>
       <div class="form-field">
-        <label>납입기간</label>
+        <label for="op-pay">납입기간</label>
         <input type="text" id="op-pay" class="form-sel" placeholder="예: 20년납">
       </div>
     </div>
@@ -778,19 +779,19 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 서버 설정 모달 -->
 <div class="overlay" id="modal-server">
-<div class="modal" style="max-width:520px">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-server-title" style="max-width:520px">
   <div class="modal-header">
-    <div class="modal-title">⚙️ 서버 설정</div>
-    <button class="modal-close" onclick="closeModal('server')">✕</button>
+    <div class="modal-title" id="modal-server-title">⚙️ 서버 설정</div>
+    <button class="modal-close" onclick="closeModal('server')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body">
     <p style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6">서버 주소와 비밀 키는 <b>이 기기에만</b> 저장돼요. 코드에는 들어 있지 않아서 PC·폰마다 한 번씩 입력해야 해요. 비밀 키는 다른 사람에게 공유하지 마세요.</p>
     <div class="form-field">
-      <label>Apps Script 웹 앱 주소</label>
+      <label for="srv-url">Apps Script 웹 앱 주소</label>
       <input type="text" id="srv-url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
     </div>
     <div class="form-field">
-      <label>비밀 키</label>
+      <label for="srv-key">비밀 키</label>
       <input type="password" id="srv-key" autocomplete="new-password">
     </div>
     <div id="srv-msg" style="font-size:12px;margin-top:6px;line-height:1.5"></div>
@@ -813,10 +814,10 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 보맵 가져오기 모달 -->
 <div class="overlay" id="modal-bomapp">
-<div class="modal" style="max-width:560px">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-bomapp-title" style="max-width:560px">
   <div class="modal-header">
-    <div class="modal-title">📥 보맵 플래너에서 가져오기</div>
-    <button class="modal-close" onclick="closeModal('bomapp')">✕</button>
+    <div class="modal-title" id="modal-bomapp-title">📥 보맵 플래너에서 가져오기</div>
+    <button class="modal-close" onclick="closeModal('bomapp')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body" style="font-size:13px;line-height:1.7">
     <p style="color:var(--muted);margin-bottom:12px">보맵 고객의 가입 보험 · 특약(담보) 전체 · 납입 현황 · 약관 · 분석 리포트 PDF 를 고객별 보장분석에 넣어요.</p>
@@ -843,46 +844,46 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 외부 보험 추가 모달 -->
 <div class="overlay" id="modal-external">
-<div class="modal" style="max-width:480px">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-external-title" style="max-width:480px">
   <div class="modal-header">
-    <div class="modal-title">＋ 외부 보험 추가</div>
-    <button class="modal-close" onclick="closeModal('external')">✕</button>
+    <div class="modal-title" id="modal-external-title">＋ 외부 보험 추가</div>
+    <button class="modal-close" onclick="closeModal('external')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body">
     <p style="font-size:12px;color:var(--muted);margin-bottom:12px">기존에 가입된 다른 보험의 담보를 직접 입력할 수 있어요</p>
     <input type="hidden" id="ext-customer">
     <div class="form-grid">
       <div class="form-field">
-        <label>보험회사</label>
+        <label for="ext-co">보험회사</label>
         <input type="text" id="ext-co" placeholder="예: 삼성생명">
       </div>
       <div class="form-field">
-        <label>보험명</label>
+        <label for="ext-name">보험명</label>
         <input type="text" id="ext-name" placeholder="예: 종합보험">
       </div>
       <div class="form-field">
-        <label>증권번호</label>
+        <label for="ext-pn">증권번호</label>
         <input type="text" id="ext-pn" placeholder="모르면 비워 두세요" maxlength="40" autocomplete="off">
       </div>
       <div class="form-field">
-        <label>월 보험료 (원)</label>
+        <label for="ext-pr">월 보험료 (원)</label>
         <input type="number" id="ext-pr" placeholder="0">
       </div>
       <div class="form-field">
-        <label>납입기간</label>
+        <label for="ext-pay">납입기간</label>
         <input type="text" id="ext-pay" placeholder="예: 20년납">
       </div>
       <div class="form-field">
-        <label>보험기간</label>
+        <label for="ext-cov">보험기간</label>
         <input type="text" id="ext-cov" placeholder="예: 100세">
       </div>
       <div class="form-field">
-        <label>갱신여부</label>
+        <label for="ext-renew">갱신여부</label>
         <input type="text" id="ext-renew" placeholder="비갱신형">
       </div>
     </div>
     <div style="margin-top:10px">
-      <label style="font-size:12px;font-weight:600;color:var(--muted)">담보 항목 (줄바꿈으로 구분)</label>
+      <label for="ext-items" style="font-size:12px;font-weight:600;color:var(--muted)">담보 항목 (줄바꿈으로 구분)</label>
       <textarea id="ext-items" rows="4" placeholder="암진단비(일반암) 5000&#10;뇌혈관질환 3000&#10;허혈성심장질환 3000" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:12px;margin-top:6px;resize:vertical;font-family:inherit"></textarea>
       <div style="font-size:11px;color:var(--hint);margin-top:4px">형식: 담보명 금액(만원) — 예) 암진단비 5000</div>
     </div>
@@ -896,10 +897,10 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 보장 그룹 편집 모달 -->
 <div class="overlay" id="modal-covgroups">
-<div class="modal" style="max-width:620px">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-covgroups-title" style="max-width:620px">
   <div class="modal-header">
-    <div class="modal-title">⚙️ 보장 그룹 설정</div>
-    <button class="modal-close" onclick="closeModal('covgroups')">✕</button>
+    <div class="modal-title" id="modal-covgroups-title">⚙️ 보장 그룹 설정</div>
+    <button class="modal-close" onclick="closeModal('covgroups')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body">
     <p style="font-size:12px;color:var(--muted);margin-bottom:12px">그룹 이름·키워드를 수정하거나 순서를 바꿀 수 있어요. 키워드는 쉼표로 구분하세요.</p>
@@ -918,16 +919,16 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 계약 추가/수정 모달 -->
 <div class="overlay" id="modal-contract">
-<div class="modal">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
   <div class="modal-header">
     <div class="modal-title" id="modal-title">새 계약 추가</div>
-    <button class="modal-close" onclick="closeModal('contract')">✕</button>
+    <button class="modal-close" onclick="closeModal('contract')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body">
     <input type="hidden" id="edit-id">
     <div class="form-grid">
       <div class="form-field">
-        <label>상태</label>
+        <label for="f-status">상태</label>
         <select class="form-sel" id="f-status" onchange="document.getElementById('f-enddate-wrap').style.display=this.value==='계약해지'?'block':'none'">
           <option value="계약완료">계약완료</option>
           <option value="가입 예정">가입 예정</option>
@@ -935,48 +936,48 @@ if(_viewHash.startsWith('#view=')) {
         </select>
       </div>
       <div class="form-field">
-        <label>가입일 (YY.MM.DD)</label>
+        <label for="f-date">가입일 (YY.MM.DD)</label>
         <input type="text" id="f-date" placeholder="예: 26.05.20" oninput="updateMilestoneHint()">
         <div id="f-milestone" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
       </div>
       <div class="form-field" id="f-enddate-wrap" style="display:none">
-        <label>해지일 (YY.MM.DD)</label>
+        <label for="f-end-date">해지일 (YY.MM.DD)</label>
         <input type="text" id="f-end-date" placeholder="예: 27.03.15">
       </div>
       <div class="form-field">
-        <label>계약자</label>
+        <label for="f-holder">계약자</label>
         <input type="text" id="f-holder" placeholder="계약자 이름">
       </div>
       <div class="form-field">
-        <label>가입자 (피보험자)</label>
+        <label for="f-insured">가입자 (피보험자)</label>
         <input type="text" id="f-insured" placeholder="가입자 이름">
       </div>
       <div class="form-field">
-        <label>보험회사</label>
+        <label for="f-co">보험회사</label>
         <input type="text" id="f-co" placeholder="예: 삼성화재">
       </div>
       <div class="form-field">
-        <label>보험명</label>
+        <label for="f-name">보험명</label>
         <input type="text" id="f-name" placeholder="예: 종합, 운전자">
       </div>
       <div class="form-field">
-        <label>증권번호</label>
+        <label for="f-pn">증권번호</label>
         <input type="text" id="f-pn" placeholder="예: 1-2345-678901" maxlength="40" autocomplete="off">
       </div>
       <div class="form-field">
-        <label>월보험료 (원)</label>
+        <label for="f-price">월보험료 (원)</label>
         <input type="number" id="f-price" placeholder="0" min="0">
       </div>
       <div class="form-field">
-        <label>그룹</label>
+        <label for="f-group">그룹</label>
         <div style="display:flex;gap:6px">
           <select class="form-sel" id="f-group" style="flex:1"></select>
           <button type="button" class="btn btn-secondary btn-sm" onclick="showAddGroupInput()" id="btn-add-grp" title="새 그룹 추가" style="flex-shrink:0;white-space:nowrap">＋ 그룹</button>
         </div>
-        <div id="new-grp-wrap" style="display:none;margin-top:6px;display:none">
+        <div id="new-grp-wrap" style="display:none;margin-top:6px">
           <div style="display:flex;gap:6px">
-            <input type="text" id="new-grp-name" placeholder="새 그룹명 입력" style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
-            <input type="color" id="new-grp-color" value="#3B5BDB" style="width:38px;height:34px;padding:2px;border:1px solid var(--border);border-radius:8px;cursor:pointer">
+            <input type="text" id="new-grp-name" aria-label="새 그룹 이름" placeholder="새 그룹명 입력" style="flex:1;padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
+            <input type="color" id="new-grp-color" aria-label="그룹 색" value="#3B5BDB" style="width:38px;height:34px;padding:2px;border:1px solid var(--border);border-radius:8px;cursor:pointer">
             <button type="button" class="btn btn-primary btn-sm" onclick="addNewGroup()" style="flex-shrink:0">추가</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="cancelAddGroup()" style="flex-shrink:0">취소</button>
           </div>
@@ -994,7 +995,7 @@ if(_viewHash.startsWith('#view=')) {
       </div>
     </div>
     <div class="form-field" style="margin-top:12px">
-      <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px">📝 메모</label>
+      <label for="contract-memo" style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:6px">📝 메모</label>
       <textarea id="contract-memo" rows="3" placeholder="예) 24개월 납부 후 해지&#10;갱신 예정일: 2027.09"
         style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;resize:vertical;font-family:inherit;line-height:1.6"></textarea>
     </div>
@@ -1009,31 +1010,31 @@ if(_viewHash.startsWith('#view=')) {
 
 <!-- 월 수입 입력 모달 -->
 <div class="overlay" id="modal-income">
-<div class="modal">
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-income-title">
   <div class="modal-header">
-    <div class="modal-title">💰 월별 수입 입력</div>
-    <button class="modal-close" onclick="closeModal('income')">✕</button>
+    <div class="modal-title" id="modal-income-title">💰 월별 수입 입력</div>
+    <button class="modal-close" onclick="closeModal('income')" aria-label="닫기">✕</button>
   </div>
   <div class="modal-body">
     <div class="form-grid">
       <div class="form-field full">
-        <label>월 선택</label>
+        <label for="i-month">월 선택</label>
         <select class="form-sel" id="i-month" onchange="loadIncomeData()"></select>
       </div>
       <div class="form-field">
-        <label>세전 수입 (원)</label>
+        <label for="i-before">세전 수입 (원)</label>
         <input type="number" id="i-before" placeholder="0" min="0">
       </div>
       <div class="form-field">
-        <label>세후 수입 (원)</label>
+        <label for="i-after">세후 수입 (원)</label>
         <input type="number" id="i-after" placeholder="0" min="0">
       </div>
       <div class="form-field">
-        <label>세금 (원)</label>
+        <label for="i-tax">세금 (원)</label>
         <input type="number" id="i-tax" placeholder="0" min="0">
       </div>
       <div class="form-field">
-        <label>메모</label>
+        <label for="i-memo">메모</label>
         <input type="text" id="i-memo" placeholder="선택 메모">
       </div>
     </div>
@@ -1045,7 +1046,7 @@ if(_viewHash.startsWith('#view=')) {
 </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // ════════════════════════════════════════════════════════════
@@ -2235,11 +2236,13 @@ const gc = g => { const c = String(GROUPS[g] || ''); return /^#[0-9a-fA-F]{6}$/.
 const gbadge = g => `<span class="gbadge" style="background:${gc(g)}18;color:${gc(g)}">${esc(g)}</span>`;
 const sbadge = s => s==='계약완료'?`<span class="b-done">✓ 완료</span>`:s==='가입 예정'?`<span class="b-pending">⏳ 예정</span>`:`<span class="b-cancel">✕ 해지</span>`;
 
+let _toastTimer = null;
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 2200);
+  clearTimeout(_toastTimer);                                                   // 앞 토스트의 타이머가 이번 토스트를 일찍 끄지 않게
+  _toastTimer = setTimeout(()=>t.classList.remove('show'), Math.min(7000, Math.max(2200, 1200 + String(msg).length * 70)));   // 긴 안내는 읽을 시간만큼 더
 }
 
 
@@ -2326,7 +2329,7 @@ function renderList() {
       <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${esc(label)}</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">
         ${items.map(v=>{const on=activeSet.has(v);
-          return`<button data-t="${type}" data-v="${esc(v)}" onclick="toggleFilter(this.dataset.t,this.dataset.v)"`+
+          return`<button data-t="${type}" data-v="${esc(v)}" aria-pressed="${on}" onclick="toggleFilter(this.dataset.t,this.dataset.v)"`+
           ` style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:500;cursor:pointer;`+
           `border:1.5px solid ${on?'var(--blue)':'var(--border)'};background:${on?'var(--blue-l)':'var(--surface)'};`+
           `color:${on?'var(--blue)':'var(--muted)'};transition:all .15s">${esc(v)}</button>`;
@@ -3630,9 +3633,9 @@ document.addEventListener('keydown',e=>{
 
 let currentTab = '리스트';
 function switchTab(name, el) {
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>{ t.classList.remove('on'); t.setAttribute('aria-selected','false'); });
   document.querySelectorAll('.pane').forEach(t=>t.classList.remove('on'));
-  el.classList.add('on');
+  el.classList.add('on'); el.setAttribute('aria-selected','true');
   document.getElementById('pane-'+name).classList.add('on');
   currentTab = name;
   renderTab(name);
