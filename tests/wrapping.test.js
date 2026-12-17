@@ -29,7 +29,8 @@ console.log('D) 글자 크기: 보조 글자도 12px 이상');
 ok(/\.pol-dup,\.cov-prospect,\.kind-badge[^{]*\.policy-source-delete\{font-size:12px\}/.test(flat), '9~11px 였던 뱃지·힌트·출처 규칙을 12px 로 올리는 덮어쓰기');
 { // 선택자마다 "마지막으로 적용되는" font-size 를 구한다 (뒤 규칙이 앞 규칙을 덮으므로). 새로 12px 미만을 쓰면 여기서 걸린다.
   const last = new Map();
-  for (const m of flat.matchAll(/(?:^|[{}])\s*([^{}@]+?)\{([^{}]*)\}/g)) {
+  // 앞 글자는 (?<=…) 로 "보기만" 한다 — 예전엔 (?:…) 로 앞 규칙의 } 를 먹어서 바로 이어진 다음 규칙을 건너뛰었고, 규칙 하나를 지우면 검사 대상이 뒤바뀌었다
+  for (const m of flat.matchAll(/(?<=^|[{}])\s*([^{}@]+?)\{([^{}]*)\}/g)) {
     const fs = m[2].match(/(?:^|;)\s*font-size:\s*([\d.]+)px/); if (!fs) continue;
     m[1].split(',').map(s => s.trim()).filter(Boolean).forEach(sel => last.set(sel, parseFloat(fs[1])));
   }
