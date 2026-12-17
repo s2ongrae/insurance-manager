@@ -56,29 +56,29 @@ console.log('2) 가입 위험도 & 일회용/경쟁사 도메인 분류기 + 설
   const D = makeDevice();
 
   // 2-1. 일회용 이메일 도메인 차단
-  for (const em of ['test@mailinator.com', 'abc@10minutemail.com', 'foo@yopmail.com', 'sub@sub.guerrillamail.com']) {
+  for (const em of ['test@mailinator.com', 'abc@10minutemail.com', 'foo@yopmail.com', 'sub@sub.guerrillamail.com']) {  // 가짜 시험 값 privacy-guard: allow
     const r = D.run(`classifySignupRisk({ email: ${JSON.stringify(em)} })`);
     ok(r && r.action === 'block' && r.risk === 'high' && r.reason === 'disposable_email', `일회용 이메일 차단: ${em}`);
   }
 
   // 2-2. 일반 개인 이메일(naver, gmail, daum, kakao, hanmail)은 차단 없이 허용
-  for (const em of ['planner@naver.com', 'user@gmail.com', 'agent@daum.net', 'kim@kakao.com', 'lee@hanmail.net']) {
+  for (const em of ['planner@naver.com', 'user@gmail.com', 'agent@daum.net', 'kim@kakao.com', 'lee@hanmail.net']) {  // 가짜 시험 값 privacy-guard: allow
     const r = D.run(`classifySignupRisk({ email: ${JSON.stringify(em)}, recentTrialCount: 1 })`);
     ok(r && r.action === 'allow' && r.risk === 'low', `일반 개인 이메일 정상 허용: ${em}`);
   }
 
   // 2-3. 인증된 GA 도메인은 허용
-  const rGa = D.run(`classifySignupRisk({ email: 'agent@trusted-ga.co.kr', verifiedGaDomains: ['trusted-ga.co.kr'] })`);
+  const rGa = D.run(`classifySignupRisk({ email: 'agent@trusted-ga.co.kr', verifiedGaDomains: ['trusted-ga.co.kr'] })`);  // 가짜 시험 값 privacy-guard: allow
   ok(rGa && rGa.action === 'allow' && rGa.reason === 'verified_ga_domain', '인증된 GA 도메인은 즉시 허용');
 
   // 2-4. 의심스러운 IT/인슈어테크/경쟁사 도메인은 block 대신 manual_review 큐로 라우팅
-  for (const em of ['spy@bomapp.co.kr', 'dev@insurtech-labs.io', 'pm@banksalad.com', 'qa@acme-software.dev']) {
+  for (const em of ['spy@bomapp.co.kr', 'dev@insurtech-labs.io', 'pm@banksalad.com', 'qa@acme-software.dev']) {  // 가짜 시험 값 privacy-guard: allow
     const r = D.run(`classifySignupRisk({ email: ${JSON.stringify(em)} })`);
     ok(r && r.action === 'manual_review' && r.risk === 'medium' && r.reason === 'suspicious_competitor_domain', `경쟁사/IT 의심 도메인 manual_review 라우팅: ${em}`);
   }
 
   // 2-5. 반복 체험 핑거프린트는 manual_review로 라우팅
-  const rFp = D.run(`classifySignupRisk({ email: 'normal@naver.com', fingerprint: 'fp_abc123', recentTrialCount: 3 })`);
+  const rFp = D.run(`classifySignupRisk({ email: 'normal@naver.com', fingerprint: 'fp_abc123', recentTrialCount: 3 })`);  // 가짜 시험 값 privacy-guard: allow
   ok(rFp && rFp.action === 'manual_review' && rFp.reason === 'repeated_trial_fingerprint', '반복 체험 핑거프린트(3회 이상) manual_review 라우팅');
 
   // 2-6. 잘못된 이메일 형식 차단
@@ -106,7 +106,7 @@ console.log('2) 가입 위험도 & 일회용/경쟁사 도메인 분류기 + 설
 console.log('3) 리포트 계정 워터마킹 (applyReportWatermark)');
 {
   const D = makeDevice();
-  const meta = { accountId: 'acct_9912', email: 'planner@naver.com', regNo: '202301234567', issuedAt: '2026-12-17T00:00:00Z' };
+  const meta = { accountId: 'acct_9912', email: 'planner@naver.com', regNo: '202301234567', issuedAt: '2026-12-17T00:00:00Z' };  // 가짜 시험 값 privacy-guard: allow
 
   // 3-1. 객체 리포트 워터마킹 (민감 정보 마스킹 포함)
   const objOut = D.run(`applyReportWatermark({ title: '보장분석 리포트', items: [1, 2] }, ${JSON.stringify(meta)})`);
@@ -156,10 +156,10 @@ console.log('4) Code.gs 서버 경계 가드 (apps-script/Code.gs)');
   const sbAllowed = vm.runInContext(`canExportBulkServer({ verificationStatus: 'verified_planner' }, 'csv')`, ctx);
   ok(sbAllowed && sbAllowed.allowed === true, '서버 canExportBulkServer verified_planner 허용');
 
-  const srDisp = vm.runInContext(`classifySignupRiskServer({ email: 'x@mailinator.com' })`, ctx);
+  const srDisp = vm.runInContext(`classifySignupRiskServer({ email: 'x@mailinator.com' })`, ctx);  // 가짜 시험 값 privacy-guard: allow
   ok(srDisp && srDisp.action === 'block', '서버 classifySignupRiskServer 일회용 메일 차단');
 
-  const srComp = vm.runInContext(`classifySignupRiskServer({ email: 'dev@insurtech.kr' })`, ctx);
+  const srComp = vm.runInContext(`classifySignupRiskServer({ email: 'dev@insurtech.kr' })`, ctx);  // 가짜 시험 값 privacy-guard: allow
   ok(srComp && srComp.action === 'manual_review', '서버 classifySignupRiskServer 경쟁사 도메인 manual_review');
 
   ok(vm.runInContext(`isValidPlannerRegNoServer('202301234567')`, ctx) === true, '서버 등록번호 검증 통과');
@@ -171,7 +171,7 @@ console.log('4) Code.gs 서버 경계 가드 (apps-script/Code.gs)');
       contents: JSON.stringify({
         key: 'k'.repeat(64),
         action: 'checkTrialGuard',
-        trialContext: { verificationStatus: 'unverified', analysisCount: 5, exportFormat: 'csv', email: 'spy@bomapp.co.kr', regNo: '202301234567' }
+        trialContext: { verificationStatus: 'unverified', analysisCount: 5, exportFormat: 'csv', email: 'spy@bomapp.co.kr', regNo: '202301234567' }  // 가짜 시험 값 privacy-guard: allow
       })
     }
   }).getContent());
