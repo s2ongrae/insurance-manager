@@ -35,19 +35,19 @@ const base = {
   ok(D.get(`typeof structureMedicalMemo === 'function'`), 'structureMedicalMemo 함수 존재');
   ok(D.get(`typeof AI_CREDIT_CONFIG === 'object' && AI_CREDIT_CONFIG.unitKrw === 1`), 'AI_CREDIT_CONFIG 존재 및 1P = 1원');
 
-  const rawText = '계약자: 홍길동 (800315-1234567), 생년월일 1980-03-15, 연락처 010-1234-5678, 주소 대전광역시 유성구 유성대로 123번길 45, 증권번호 P-2020-99887766';
+  const rawText = '계약자: 홍길동 (800315-1234567), 생년월일 1980-03-15, 연락처 010-1234-5678, 주소 대전광역시 유성구 유성대로 123번길 45, 증권번호 P-2020-99887766';  // 가짜 시험 값 privacy-guard: allow
   const masked = D.run(`maskPiiForAi(${JSON.stringify(rawText)}, { names: ['홍길동'] })`);
   ok(masked && typeof masked.text === 'string', 'maskPiiForAi 결과 객체 반환');
   ok(!masked.text.includes('홍길동'), '성명 마스킹됨');
-  ok(!masked.text.includes('800315-1234567') && masked.text.includes('******-*******'), '주민번호 마스킹됨');
+  ok(!masked.text.includes('800315-1234567') && masked.text.includes('******-*******'), '주민번호 마스킹됨');  // 가짜 시험 값 privacy-guard: allow
   ok(!masked.text.includes('1980-03-15'), '생년월일 마스킹됨');
-  ok(!masked.text.includes('010-1234-5678'), '연락처 마스킹됨');
+  ok(!masked.text.includes('010-1234-5678'), '연락처 마스킹됨');  // 가짜 시험 값 privacy-guard: allow
   ok(!masked.text.includes('유성대로 123번길 45'), '주소 마스킹됨');
   ok(!masked.text.includes('P-2020-99887766'), '증권번호 마스킹됨');
   ok(masked.count >= 5, '탐지된 PII 건수 기록 (' + masked.count + ')');
 
-  const maskedObj = D.run(`maskPiiForAi({ customerName: '김철수', phone: '010-9876-5432', policyNo: 'ABC-123456-01', note: '김철수 고객님 750505-1111222 상담' }, { names: ['김철수'] })`);
-  ok(!JSON.stringify(maskedObj.data).includes('김철수') && !JSON.stringify(maskedObj.data).includes('010-9876-5432') && !JSON.stringify(maskedObj.data).includes('750505-1111222'), '객체 재귀 PII 마스킹 동작');
+  const maskedObj = D.run(`maskPiiForAi({ customerName: '김철수', phone: '010-9876-5432', policyNo: 'ABC-123456-01', note: '김철수 고객님 750505-1111222 상담' }, { names: ['김철수'] })`);  // 가짜 시험 값 privacy-guard: allow
+  ok(!JSON.stringify(maskedObj.data).includes('김철수') && !JSON.stringify(maskedObj.data).includes('010-9876-5432') && !JSON.stringify(maskedObj.data).includes('750505-1111222'), '객체 재귀 PII 마스킹 동작');  // 가짜 시험 값 privacy-guard: allow
 
   console.log('2) 컴플라이언스 가드레일 (filterAiCompliance) — 금지어 치환 및 설계사 검수 고지');
   const dirty = '이 상품은 100% 보장되며 무조건 지급됩니다. 확정 지급 조건이라 기존 보험 갈아타기 하시면 손해 없음입니다.';
@@ -108,8 +108,8 @@ const base = {
   ok(byodBrief.compliance.flagged === true && !/100%\s*보장|갈아타기|손해\s*없음/.test(byodBrief.briefing + byodBrief.kakaoMessage), 'AI 응답 후처리 컴플라이언스 필터 작동');
 
   console.log('4) AI 기능 #2 — 병력 메모 → 5·10·10~3·1·5 고지의무 구조화');
-  const memoPrompt = D.run(`parseMedicalMemoPrompt('홍길동(800315-1234567) 2개월 전 위내시경 용종 제거 시술, 4년 전 고혈압 진단 후 혈압약 복용 중, 8년 전 맹장수술 입원', { names: ['홍길동'] })`);
-  ok(!memoPrompt.prompt.includes('홍길동') && !memoPrompt.prompt.includes('800315-1234567'), '병력 프롬프트에서도 PII 마스킹');
+  const memoPrompt = D.run(`parseMedicalMemoPrompt('홍길동(800315-1234567) 2개월 전 위내시경 용종 제거 시술, 4년 전 고혈압 진단 후 혈압약 복용 중, 8년 전 맹장수술 입원', { names: ['홍길동'] })`);  // 가짜 시험 값 privacy-guard: allow
+  ok(!memoPrompt.prompt.includes('홍길동') && !memoPrompt.prompt.includes('800315-1234567'), '병력 프롬프트에서도 PII 마스킹');  // 가짜 시험 값 privacy-guard: allow
 
   const medRes = await D.run(`structureMedicalMemo('2개월 전 위내시경 용종 제거 시술, 4년 전 고혈압 진단 후 혈압약 복용 중, 8년 전 맹장수술 입원')`);
   ok(medRes.mode === 'fallback', '키 미설정 시 결정적 키워드 폴백 동작');
