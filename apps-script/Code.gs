@@ -49,6 +49,7 @@ function doPost(e) {
       case 'uploadFile': return out(handleUpload(body));
       case 'listBackups': return out(listBackups());
       case 'getBackup':  return out(getBackup(body));
+      case 'checkTrialGuard': return out(handleCheckTrialGuard(body));
       default:           return out({ ok: false, error: '알 수 없는 요청이에요.' });
     }
   } catch (err) {
@@ -421,4 +422,104 @@ function sanitize(name) {
 function out(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+// ── 무료 체험 · 경쟁사 방어 서버 경계 가드 ─────────────────
+const GS_TRIAL_LIMIT = 5;
+const GS_DISPOSABLE_DOMAINS = [
+  'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'tempmail.com',
+  'temp-mail.org', '10minutemail.com', 'yopmail.com', 'throwawaymail.com',
+  'trashmail.com', 'getnada.com', 'sharklasers.com', 'maildrop.cc',
+  'dispostable.com', 'fakeinbox.com', 'mintemail.com', 'mohmal.com',
+  'tempail.com', 'emailondeck.com', 'burnermail.io', 'mailnesia.com'
+];
+const GS_PERSONAL_DOMAINS = [
+  'naver.com', 'gmail.com', 'daum.net', 'kakao.com', 'hanmail.net',
+  'nate.com', 'icloud.com', 'outlook.com', 'hotmail.com'
+];
+const GS_COMPETITOR_KEYWORDS = [
+  'insurtech', 'fintech', 'bomapp', 'banksalad', 'lemonclip', 'signalplanner',
+  'goodrich', 'richnco', 'kakaopay', 'finda', 'crawler', 'scraper',
+  'software', 'labs', 'analytics', 'qa-test', 'dev-test'
+];
+
+function gsMatchDomain(domain, list) {
+  return list.some(function (d) { return domain === d || domain.endsWith('.' + d); });
+}
+
+function checkTrialQuotaServer(state, opts) {
+  const s = isObj(state) ? state : {};
+  const o = isObj(opts) ? opts : {};
+  const status = String(s.verificationStatus || 'unverified');
+  const used = Math.max(0, Number(s.analysisCount !== undefined ? s.analysisCount : (s.customerCount || 0)) || 0);
+  if (status === 'verified_planner' || status === 'verified') {
+    return { allowed: true, tier: 'verified_planner', unlimited: true, remaining: Infinity, used: used, limit: Infinity, reason: 'ok' };
+  }
+  if (status === 'blocked' || status === 'disposable_blocked') {
+    return { allowed: false, tier: 'blocked', unlimited: false, remaining: 0, used: used, limit: 0, reason: 'blocked_account' };
+  }
+  const rawLimit = Number(o.limit !== undefined ? o.limit : (s.trialLimit !== undefined ? s.trialLimit : GS_TRIAL_LIMIT));
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : GS_TRIAL_LIMIT;
+  const remaining = Math.max(0, limit - used);
+  const allowed = o.nextCount !== undefined ? (Number(o.nextCount) <= limit) : (used < limit);
+  return { allowed: allowed, tier: 'trial', unlimited: false, remaining: remaining, used: used, limit: limit, reason: allowed ? 'within_trial_quota' : 'trial_quota_exceeded' };
+}
+
+function canExportBulkServer(state, format) {
+  const s = isObj(state) ? state : {};
+  const normFormat = String(format || 'json').trim().toLowerCase();
+  const status = String(s.verificationStatus || 'unverified');
+  if (status === 'verified_planner' || status === 'verified') {
+    return { allowed: true, reason: 'verified_planner', format: normFormat };
+  }
+  return { allowed: false, reason: 'verification_required', requiredStatus: 'verified_planner', format: normFormat };
+}
+
+function classifySignupRiskServer(input) {
+  const inp = typeof input === 'string' ? { email: input } : (isObj(input) ? input : {});
+  const email = String(inp.email || '').trim().toLowerCase();
+  const m = email.match(/^[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/);
+  if (!m) return { action: 'block', risk: 'high', reason: 'invalid_email', domain: '' };
+  const domain = m[1];
+  if (gsMatchDomain(domain, GS_DISPOSABLE_DOMAINS)) {
+    return { action: 'block', risk: 'high', reason: 'disposable_email', domain: domain };
+  }
+  const gaList = Array.isArray(inp.verifiedGaDomains)
+    ? inp.verifiedGaDomains.map(function (d) { return String(d || '').trim().toLowerCase(); }).filter(Boolean)
+    : [];
+  if (inp.isVerifiedGa === true || (gaList.length > 0 && gsMatchDomain(domain, gaList))) {
+    return { action: 'allow', risk: 'low', reason: 'verified_ga_domain', domain: domain };
+  }
+  const fpCount = Math.max(0, Number(inp.recentTrialCount !== undefined ? inp.recentTrialCount : (inp.fingerprintCount || 0)) || 0);
+  const fpThreshold = Math.max(2, Number(inp.fingerprintThreshold || 3) || 3);
+  if (fpCount >= fpThreshold) {
+    return { action: 'manual_review', risk: 'medium', reason: 'repeated_trial_fingerprint', domain: domain };
+  }
+  if (gsMatchDomain(domain, GS_PERSONAL_DOMAINS)) {
+    return { action: 'allow', risk: 'low', reason: 'personal_email', domain: domain };
+  }
+  const hasComp = GS_COMPETITOR_KEYWORDS.some(function (kw) { return domain.indexOf(kw) !== -1; });
+  if (hasComp || /\.(io|dev|ai)$/.test(domain)) {
+    return { action: 'manual_review', risk: 'medium', reason: 'suspicious_competitor_domain', domain: domain };
+  }
+  return { action: 'allow', risk: 'low', reason: 'standard_domain', domain: domain };
+}
+
+function isValidPlannerRegNoServer(regNo) {
+  const raw = String(regNo == null ? '' : regNo).trim();
+  if (!raw || !/^[0-9\-\s]+$/.test(raw)) return false;
+  const digits = raw.replace(/[\-\s]/g, '');
+  if (digits.length < 10 || digits.length > 14) return false;
+  if (/^(\d)\1+$/.test(digits)) return false;
+  if ('012345678901234'.indexOf(digits) !== -1 || '987654321098765'.indexOf(digits) !== -1) return false;
+  return true;
+}
+
+function handleCheckTrialGuard(body) {
+  const tc = isObj(body.trialContext) ? body.trialContext : {};
+  const quota = checkTrialQuotaServer(tc);
+  const bulkExport = canExportBulkServer(tc, tc.exportFormat || 'json');
+  const signupRisk = tc.email ? classifySignupRiskServer(tc) : { action: 'allow', risk: 'low', reason: 'not_provided', domain: '' };
+  const regNoValid = tc.regNo ? isValidPlannerRegNoServer(tc.regNo) : false;
+  return { ok: true, quota: quota, bulkExport: bulkExport, signupRisk: signupRisk, regNoValid: regNoValid };
 }

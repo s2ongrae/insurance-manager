@@ -4014,9 +4014,198 @@ function renderTab(name) {
 // ════════════════════════════════════════════════════════════
 // 백업 / 복원
 // ════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════
+// 무료 체험 · 경쟁사 방어 · 워터마크 모듈 (Balanced Trial & Anti-Competitor Guard)
+// ════════════════════════════════════════════════════════════
+const TRIAL_DEFAULT_LIMIT = 5;
+const DISPOSABLE_EMAIL_DOMAINS = [
+  'mailinator.com', 'guerrillamail.com', 'guerrillamail.net', 'tempmail.com',
+  'temp-mail.org', '10minutemail.com', 'yopmail.com', 'throwawaymail.com',
+  'trashmail.com', 'getnada.com', 'sharklasers.com', 'maildrop.cc',
+  'dispostable.com', 'fakeinbox.com', 'mintemail.com', 'mohmal.com',
+  'tempail.com', 'emailondeck.com', 'burnermail.io', 'mailnesia.com'
+];
+const NORMAL_PERSONAL_DOMAINS = [
+  'naver.com', 'gmail.com', 'daum.net', 'kakao.com', 'hanmail.net',
+  'nate.com', 'icloud.com', 'outlook.com', 'hotmail.com'
+];
+const COMPETITOR_IT_KEYWORDS = [
+  'insurtech', 'fintech', 'bomapp', 'banksalad', 'lemonclip', 'signalplanner',
+  'goodrich', 'richnco', 'kakaopay', 'finda', 'crawler', 'scraper',
+  'software', 'labs', 'analytics', 'qa-test', 'dev-test'
+];
+
+function _matchDomainList(domain, list) {
+  return list.some(d => domain === d || domain.endsWith('.' + d));
+}
+
+function _isVerifiedPlannerStatus(status) {
+  return status === 'verified_planner' || status === 'verified';
+}
+
+function checkTrialQuota(state, opts) {
+  const s = state && typeof state === 'object' ? state : {};
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const status = String(s.verificationStatus || 'unverified');
+  const used = Math.max(0, Number(s.analysisCount !== undefined ? s.analysisCount : (s.customerCount || 0)) || 0);
+  if (_isVerifiedPlannerStatus(status)) {
+    return { allowed: true, tier: 'verified_planner', unlimited: true, remaining: Infinity, used, limit: Infinity, reason: 'ok' };
+  }
+  if (status === 'blocked' || status === 'disposable_blocked') {
+    return { allowed: false, tier: 'blocked', unlimited: false, remaining: 0, used, limit: 0, reason: 'blocked_account' };
+  }
+  const rawLimit = Number(o.limit !== undefined ? o.limit : (s.trialLimit !== undefined ? s.trialLimit : TRIAL_DEFAULT_LIMIT));
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : TRIAL_DEFAULT_LIMIT;
+  const remaining = Math.max(0, limit - used);
+  const allowed = o.nextCount !== undefined ? (Number(o.nextCount) <= limit) : (used < limit);
+  return {
+    allowed,
+    tier: 'trial',
+    unlimited: false,
+    remaining,
+    used,
+    limit,
+    reason: allowed ? 'within_trial_quota' : 'trial_quota_exceeded'
+  };
+}
+
+function canExportBulk(state, format) {
+  const s = state && typeof state === 'object' ? state : {};
+  const normFormat = String(format || 'json').trim().toLowerCase();
+  const status = String(s.verificationStatus || 'unverified');
+  if (_isVerifiedPlannerStatus(status)) {
+    return { allowed: true, reason: 'verified_planner', format: normFormat };
+  }
+  return {
+    allowed: false,
+    reason: 'verification_required',
+    requiredStatus: 'verified_planner',
+    format: normFormat,
+    message: '대량 내보내기 및 무제한 동기화는 설계사 인증(verified_planner) 후 이용할 수 있습니다.'
+  };
+}
+
+function classifySignupRisk(input) {
+  const inp = typeof input === 'string' ? { email: input } : (input && typeof input === 'object' ? input : {});
+  const email = String(inp.email || '').trim().toLowerCase();
+  const m = email.match(/^[a-z0-9._%+-]+@([a-z0-9-]+(?:\.[a-z0-9-]+)+)$/);
+  if (!m) {
+    return { action: 'block', risk: 'high', reason: 'invalid_email', domain: '' };
+  }
+  const domain = m[1];
+  if (_matchDomainList(domain, DISPOSABLE_EMAIL_DOMAINS)) {
+    return { action: 'block', risk: 'high', reason: 'disposable_email', domain };
+  }
+  const gaList = Array.isArray(inp.verifiedGaDomains)
+    ? inp.verifiedGaDomains.map(d => String(d || '').trim().toLowerCase()).filter(Boolean)
+    : [];
+  if (inp.isVerifiedGa === true || (gaList.length > 0 && _matchDomainList(domain, gaList))) {
+    return { action: 'allow', risk: 'low', reason: 'verified_ga_domain', domain };
+  }
+  const fpCount = Math.max(0, Number(inp.recentTrialCount !== undefined ? inp.recentTrialCount : (inp.fingerprintCount || 0)) || 0);
+  const fpThreshold = Math.max(2, Number(inp.fingerprintThreshold || 3) || 3);
+  if (fpCount >= fpThreshold) {
+    return { action: 'manual_review', risk: 'medium', reason: 'repeated_trial_fingerprint', domain };
+  }
+  if (_matchDomainList(domain, NORMAL_PERSONAL_DOMAINS)) {
+    return { action: 'allow', risk: 'low', reason: 'personal_email', domain };
+  }
+  const hasCompetitorKw = COMPETITOR_IT_KEYWORDS.some(kw => domain.includes(kw));
+  const hasItTld = /\.(io|dev|ai)$/.test(domain);
+  if (hasCompetitorKw || hasItTld) {
+    return { action: 'manual_review', risk: 'medium', reason: 'suspicious_competitor_domain', domain };
+  }
+  return { action: 'allow', risk: 'low', reason: 'standard_domain', domain };
+}
+
+function isValidPlannerRegNo(regNo) {
+  const raw = String(regNo == null ? '' : regNo).trim();
+  if (!raw || !/^[0-9\-\s]+$/.test(raw)) return false;
+  const digits = raw.replace(/[\-\s]/g, '');
+  if (digits.length < 10 || digits.length > 14) return false;
+  if (/^(\d)\1+$/.test(digits)) return false;
+  if ('012345678901234'.includes(digits) || '987654321098765'.includes(digits)) return false;
+  return true;
+}
+
+function resolveVerificationStatus(opts) {
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const validReg = isValidPlannerRegNo(o.regNo);
+  if (!validReg) return 'unverified';
+  if (o.riskAction === 'manual_review') return 'pending_review';
+  if (o.adminApproved === true) return 'verified';
+  return 'pending_review';
+}
+
+function _maskEmailForWatermark(email) {
+  const s = String(email || '').trim();
+  const idx = s.indexOf('@');
+  if (idx <= 1) return idx === 1 ? s[0] + '***' + s.slice(idx) : '';
+  return s.slice(0, 2) + '***' + s.slice(idx);
+}
+
+function _maskRegNoForWatermark(regNo) {
+  const digits = String(regNo || '').replace(/[^0-9]/g, '');
+  if (digits.length < 6) return '';
+  return digits.slice(0, 4) + '****' + digits.slice(-4);
+}
+
+function applyReportWatermark(report, accountMeta) {
+  const meta = accountMeta && typeof accountMeta === 'object' ? accountMeta : {};
+  const accountId = String(meta.accountId || 'trial').replace(/[<>]/g, '');
+  const issuedAt = String(meta.issuedAt || new Date().toISOString());
+  const emailMasked = _maskEmailForWatermark(meta.email);
+  const regNoMasked = _maskRegNoForWatermark(meta.regNo);
+  const wm = { accountId, emailMasked, regNoMasked, issuedAt };
+  const footerParts = ['발급: ' + accountId];
+  if (regNoMasked) footerParts.push('등록번호: ' + regNoMasked);
+  footerParts.push(issuedAt.slice(0, 16).replace('T', ' ') + ' UTC');
+  const watermarkFooter = '[' + footerParts.join(' · ') + ']';
+
+  if (typeof report === 'string') {
+    if (/<\/body>/i.test(report)) {
+      const safeFooter = watermarkFooter.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      const tag = '<div class="report-watermark" style="font-size:11px;color:#868e96;text-align:right;margin-top:16px">' + safeFooter + '</div>';
+      return report.replace(/<\/body>/i, tag + '</body>');
+    }
+    return report + '\n\n' + watermarkFooter;
+  }
+  if (report && typeof report === 'object') {
+    return Object.assign({}, report, { _watermark: wm, watermarkFooter });
+  }
+  return report;
+}
+
+function getTrialGuardContext() {
+  const tg = (typeof SETTINGS === 'object' && SETTINGS && SETTINGS.trialGuard) ? SETTINGS.trialGuard : {};
+  const status = String(tg.verificationStatus || 'unverified');
+  const analysisCount = typeof COVERAGES === 'object' && COVERAGES ? Object.keys(COVERAGES).length : 0;
+  return {
+    enabled: tg.enabled === true,
+    verificationStatus: status,
+    analysisCount,
+    accountId: tg.accountId || 'local',
+    email: tg.email || '',
+    regNo: tg.regNo || ''
+  };
+}
+
 function exportData() {
+  const tgCtx = getTrialGuardContext();
+  if (tgCtx.enabled) {
+    const gate = canExportBulk(tgCtx, 'json');
+    if (!gate.allowed) {
+      showToast('🔒 ' + gate.message);
+      return;
+    }
+    const quota = checkTrialQuota(tgCtx);
+    if (!quota.allowed && !tgCtx.regNo) {
+      showToast('🔒 체험 한도를 초과했어요.');
+      return;
+    }
+  }
   // 서버 백업과 같은 "전체 데이터"로 내보냄 (보장분석·메모·고객 링크 토큰 포함)
-  const data = {
+  let data = {
     version: 2,
     exportedAt: new Date().toISOString(),
     contracts: CONTRACTS,
@@ -4028,6 +4217,11 @@ function exportData() {
     settings: SETTINGS,
     reminders: REMINDERS,
   };
+  if (tgCtx.enabled) {
+    const risk = classifySignupRisk({ email: tgCtx.email });
+    const resolved = resolveVerificationStatus({ regNo: tgCtx.regNo, riskAction: risk.action, adminApproved: true });
+    data = applyReportWatermark(data, { accountId: tgCtx.accountId, email: tgCtx.email, regNo: tgCtx.regNo, issuedAt: data.exportedAt, status: resolved });
+  }
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
