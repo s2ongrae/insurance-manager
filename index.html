@@ -3274,13 +3274,12 @@ function addNewGroup() {
   const name = document.getElementById('new-grp-name').value.trim();
   const color = document.getElementById('new-grp-color').value;
   if(!name) { showToast('⚠️ 그룹명을 입력해주세요'); return; }
-  if(GROUPS[name]) { showToast('⚠️ 이미 있는 그룹명이에요'); return; }
-  GROUPS[name] = color;
-  save('ins_groups', GROUPS);
-  const cur = document.getElementById('f-group').value;
-  populateGroupDropdown(name);
+  // 그룹 관리 창과 같은 검사·저장 경로(createGroup)를 쓴다 — 예전엔 이 기기에만 저장하고 동기화는 다음 저장 때까지 안 됐고, 이름 길이·금지 이름 검사도 건너뛰었다
+  const r = createGroup(name, color);
+  if(!r.ok) { showToast('⚠️ ' + r.error); return; }
+  populateGroupDropdown(r.name);
   cancelAddGroup();
-  showToast(`✅ '${name}' 그룹이 추가되었습니다`);
+  showToast(`✅ '${r.name}' 그룹이 추가되었습니다`);
 }
 
 function populateGroupDropdown(selectedG) {
@@ -3641,7 +3640,6 @@ function switchTab(name, el) {
 function renderTab(name) {
   if(name==='리스트') renderList();
   else if(name==='그룹별') renderGroups();
-  else if(name==='고객별') renderGroups();
   else if(name==='월별') renderMonthly();
   else if(name==='보장분석') renderCoverageTab();
 }
@@ -4904,8 +4902,7 @@ function matrixColumnRaw(cust, norm, polKey){
   return pols.reduce((s, p) => s + (p.items||[]).filter(it => it && it.name && (normCovName(it.name)||it.name) === norm).reduce((a, it) => a + (parseFloat(it.amount)||0), 0), 0);
 }
 function inlineEditCell(td) {
-  const {cust, polid, idx, field='amount', mode='edit'} = td.dataset;
-  const itemName = td.dataset.iname;
+  const {cust, mode='edit'} = td.dataset;
   const inp = document.createElement('input');
   inp.type = 'number'; inp.min = '0';
   inp.style.cssText = 'width:90px;padding:5px 8px;border:2px solid var(--blue);border-radius:8px;font-size:13px;font-weight:600;text-align:right;outline:none;background:#fff';
@@ -6389,7 +6386,6 @@ function showCustomerView(name, displayName){             // name 은 서버가 
   // 보험사+상품명이 같은 보험은 한 열 (관리 화면과 같게). 열마다 이미 합친 금액이라 둘로 두면 합계가 두 번 더해졌어요
   const cvColsU = []; { const seen = new Set(); allContracts.forEach(r=>{ const k=r.co+'\n'+(r.n||''); if(!seen.has(k)){ seen.add(k); cvColsU.push(r); } }); }
   const cvColKeys=cvColsU.map(r=>r.co+'\n'+(r.n||''));
-  const cvPolicyCols=cvColsU;
   const cvName = n => (cData.matrixNames||{})[n] || n;
   const cvCell = (n,k) => { const m=mv2[n]?.[k]; return Number(m!==undefined ? m : (cvMatrix2[n]?.[k]||0)) || 0; };
   const cvRowTotal = n => cvColKeys.reduce((s,k)=>s+cvCell(n,k),0);
