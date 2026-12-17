@@ -7,7 +7,7 @@
 | 스킬 | 원본 | 이 레포에서 쓰는 자리 | 주의 |
 |---|---|---|---|
 | `ecc-healthcare-phi-compliance` | `healthcare-phi-compliance` | 고객 정보를 다루는 코드 — 분류, 응답 칸, 로그·URL·저장소 누출 경로 | 의료(HIPAA/RLS) 예시는 해당 없음. 원칙만. 고객 응답 6칸 잠금 유지 |
-| `ecc-verification-loop` | `verification-loop` | `npm test`(정적 + 32종) 뒤 커밋 전 diff 리뷰 — 함수 삭제·중복 선언 사고 확인 | TS·커버리지 단계 없음. `Code.gs` 수정 시 배포 필요를 보고에 포함 |
+| `ecc-verification-loop` | `verification-loop` | `npm test`(정적 검사 + 전체 테스트) 뒤 커밋 전 diff 리뷰 — 함수 삭제·중복 선언 사고 확인 | TS·커버리지 단계 없음. `Code.gs` 수정 시 배포 필요를 보고에 포함 |
 
 ## 갱신·제거
 
