@@ -7,7 +7,7 @@ console.log('A) 히어로 섹션 · 신뢰 배지 · CTA');
 {
   ok(/id="landing-screen"/.test(html), 'landing-screen 루트 컨테이너 존재');
   ok(html.includes('오픈 베타 무료 시작하기 · 2027.1.31까지 전 기능 무료'), '히어로 기본 CTA 문구 포함');
-  ok(html.includes('내 Drive에만 저장 (BYOD 무저장)'), '신뢰 배지 1: 내 Drive에만 저장 (BYOD 무저장)');
+  ok(html.includes('브라우저·내 Drive에 저장 (BYOD)'), '신뢰 배지 1: 브라우저·내 Drive에 저장 (BYOD)');
   ok(html.includes('매월 1일 제도·약관 최신화'), '신뢰 배지 2: 매월 1일 제도·약관 최신화');
   ok(html.includes('30개 보험사 청구·동의 원스톱'), '신뢰 배지 3: 30개 보험사 청구·동의 원스톱');
 }
@@ -25,10 +25,11 @@ console.log('B) 한눈에 보는 4단계 서비스 흐름도');
 
 console.log('C) 강점·차별화 비교 그리드');
 {
-  ok(html.includes('서버 DB 무저장 보안'), '강점 1: 서버 DB 무저장 보안');
+  ok(html.includes('브라우저·내 Google Drive 저장 (BYOD)'), '강점 1: 브라우저·내 Google Drive 저장 (BYOD)');
+  ok(html.includes('이 기기 브라우저(localStorage)') && html.includes('내 Apps Script의 JSON 파일·백업'), '강점 1 본문: 브라우저 localStorage·내 Google Drive(Apps Script JSON·백업) 저장 구조');
   ok(html.includes('간편') && html.includes('상세') && html.includes('같이 보기'), '강점 2: 간편/상세/같이 보기 전환');
   ok(html.includes('카톡 1탭 안내문'), '강점 3: 카톡 1탭 안내문');
-  ok(html.includes('33,000원/월'), '강점 4: 33,000원/월 정가 대비 오픈 베타 무료 안내');
+  ok(html.includes('오픈베타 기간 무료'), '강점 4: 오픈베타 기간 무료 안내');
 }
 
 console.log('D) 모바일 UX · 터치 타겟(44px+) · 폰트 크기(12px+) · 금지 문구 차단');
@@ -69,6 +70,25 @@ console.log('E) 런타임 상태 격리 (랜딩 ↔ PIN 잠금 ↔ 앱 ↔ 고�
   const DCust = makeDevice({ hash: '#view=홍길동&t=tok&s=AbCdEfGhIjKlMnOpQrStUvWxYz' });
   ok(DCust.errors.length === 0, '고객 링크 로드 오류 없음 ' + DCust.errors.join('|'));
   ok(DCust.el('landing-screen').style.display === 'none', '고객 전용 링크(#view=)에서는 랜딩 화면 숨김');
+}
+
+console.log('F) 비교표 모바일 잘림·문구 충돌 회귀 방지');
+{
+  const landingHtml = (html.match(/<div id="landing-screen"[\s\S]*?<!-- 잠금 화면 -->/) || [''])[0];
+  ok(landingHtml.length > 0, 'landing-screen 마크업 구간 추출');
+  ok(!/33,000\s*원|정가/.test(landingHtml), '가격 확정 전 정가(33,000원/월) 표기 잔존 없음');
+  ok(!/서버\s*DB\s*무저장|BYOD\s*무저장/.test(landingHtml), "'서버 DB 무저장'·'BYOD 무저장' 부정확 문구 잔존 없음");
+  ok(landingHtml.includes('브라우저·내 Google Drive 저장 (별도 중앙 DB 없음)'), '비교표 데이터 보관 칸: 브라우저·내 Google Drive 저장으로 정정');
+  ok(landingHtml.includes('오픈베타 기간 무료 (2027.1.31까지 전 기능 무료)'), '비교표 이용 요금 칸: 오픈베타 기간 무료로 완화');
+
+  const lpCss = (html.match(/<style id="landing-style">([\s\S]*?)<\/style>/) || ['', ''])[1];
+  const wrapRule = (lpCss.match(/\.lp-cmp-wrap\{[^}]*\}/) || [''])[0];
+  ok(/overflow-x\s*:\s*auto/.test(wrapRule), '비교표 래퍼에 overflow-x:auto 가로 스크롤 허용');
+  ok(!/(?:^|[;{])\s*overflow\s*:\s*hidden/.test(wrapRule), '비교표 래퍼에 overflow:hidden 잘림 규칙 없음');
+  const cellRule = (lpCss.match(/\.lp-cmp-tbl th,\.lp-cmp-tbl td\{[^}]*\}/) || [''])[0];
+  ok(/white-space\s*:\s*normal/.test(cellRule), '비교표 셀은 전역 td nowrap 을 덮어 정상 줄바꿈');
+  ok(/word-break\s*:\s*keep-all/.test(cellRule), '비교표 셀 한글은 어절 단위 줄바꿈(keep-all)');
+  ok(/<div class="lp-cmp-wrap"[^>]*role="region"[^>]*aria-label="[^"]+"[^>]*tabindex="0"/.test(landingHtml), '비교표 스크롤 영역은 키보드 접근 가능한 region 으로 표시');
 }
 
 console.log(`\n랜딩 페이지 테스트: ${pass}건 통과, ${fail}건 실패`);
