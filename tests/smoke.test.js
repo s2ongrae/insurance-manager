@@ -12,6 +12,7 @@ const monthly=[{m:'26.01',k:2,before:1000000,after:900000,tax:0,memo:''},{m:'26.
 console.log('A) 시작·렌더링 (서버 설정 없음)');
 const D=makeDevice({ls:{ins_contracts:JSON.stringify(contracts),ins_monthly:JSON.stringify(monthly),ins_groups:JSON.stringify({'가족A':'#3B5BDB','가족B':'#C2255C','지인들':'#868E96'}),ins_coverages:JSON.stringify(cov),ins_memos:JSON.stringify(memos)},session:{ins_unlocked:'1'}});
 ok(D.errors.length===0,'스크립트 로드 오류 없음 '+D.errors.join('|'));
+ok(/<link rel="icon" href="\/icons\/icon-192\.png">/.test(html),'탭 아이콘 링크(/icons/icon-192.png)가 head 에 있음');
 { const hdr=(html.match(/<div class="hdr-links">[\s\S]*?<\/div>/)||[''])[0];
   ok(/href="https:\/\/s2ongrae\.github\.io\/"[^>]*>[^<]*<span>포털/.test(hdr),'상단에 포털 링크');
   ok(/href="https:\/\/s2ongrae\.github\.io\/gaegyebu"[^>]*>[^<]*<span>가계부/.test(hdr),'상단에 가계부 링크');
